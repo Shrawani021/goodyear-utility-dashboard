@@ -17,6 +17,8 @@ Roles are read from the signed-in account; the login screen does not allow users
 | Plant Manager | View assigned plant and AP summary, approve data, close alerts |
 | Owner | View all plants, configure KPI limits and recipients, manage users |
 
+Self-registration creates Viewer accounts only. Owners create elevated accounts and assign plant access from User management.
+
 The seed creates clearly marked December 2026 demo data for days 1–13. Demo KPI records are excluded from alert processing. The utility alert worker runs every 60 seconds; in the Docker Compose development environment, notifications are captured by MailHog at http://localhost:8025. Configure `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` for a real mail server in non-development deployments.
 
 This is a separate copy of the project, with its own containers, database volume, and host ports. The API container applies database migrations and runs the idempotent seed at startup.

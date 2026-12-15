@@ -30,6 +30,23 @@ async def test_health_endpoint(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("role", ["owner", "plant_manager", "supervisor", "operator"])
+async def test_public_registration_rejects_elevated_roles(client: AsyncClient, role: str):
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "name": "Unauthorized Role",
+            "email": f"unauthorized-{role}@example.com",
+            "password": "SecurePassword123",
+            "role": role,
+        },
+    )
+
+    assert response.status_code == 403
+    assert "Ask an Owner" in response.json()["detail"]
+
+
+@pytest.mark.asyncio
 async def test_owner_login_and_seven_plants_seeded(client: AsyncClient):
     login_resp = await _login(client, "owner@goodyear-ap.com")
     assert login_resp.status_code == 200

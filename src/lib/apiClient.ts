@@ -211,14 +211,17 @@ function parseErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
-export async function registerAccount(input: {
-  name: string;
-  email: string;
-  password: string;
-  role: UserRole;
-  plantCode: string;
-  autoSignIn?: boolean;
-}): Promise<{ role: UserRole; plantId: string; offlineDemo?: boolean }> {
+export async function registerAccount(
+  input: {
+    name: string;
+    email: string;
+    password: string;
+    role: UserRole;
+    plantCode: string;
+    autoSignIn?: boolean;
+  },
+  options: { requireBackend?: boolean } = {},
+): Promise<{ role: UserRole; plantId: string; offlineDemo?: boolean }> {
   const normalizedEmail = input.email.trim().toLowerCase();
   const cleanName = input.name.trim();
   if (!cleanName || !normalizedEmail || input.password.length < 6) {
@@ -246,6 +249,9 @@ export async function registerAccount(input: {
       }),
     });
   } catch {
+    if (options.requireBackend) {
+      throw new Error("Cannot connect to the backend. Check the API URL and try again.");
+    }
     const existing = getOfflineUsers().some((u) => u.email === normalizedEmail);
     if (existing) {
       throw new Error("An account with this email already exists.");
@@ -272,7 +278,9 @@ export async function registerAccount(input: {
 
   const data = await res.json();
   saveCreatedLoginId(accountRecord);
-  await saveOfflineUser(accountRecord, input.password);
+  if (!options.requireBackend) {
+    await saveOfflineUser(accountRecord, input.password);
+  }
 
   if (input.autoSignIn) {
     localStorage.setItem("bw_token", data.access_token);
@@ -288,7 +296,11 @@ export async function registerAccount(input: {
   return { role: input.role, plantId: plantCodeToId(input.plantCode) };
 }
 
-export async function loginWithEmail(email: string, password = "") {
+export async function loginWithEmail(
+  email: string,
+  password = "",
+  options: { requireBackend?: boolean } = {},
+) {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !password) {
     throw new Error("Please enter both email and password.");
@@ -302,6 +314,9 @@ export async function loginWithEmail(email: string, password = "") {
       body: JSON.stringify({ email: normalizedEmail, password }),
     });
   } catch {
+    if (options.requireBackend) {
+      throw new Error("Cannot connect to the backend. Check the API URL and try again.");
+    }
     const passwordHash = await hashLocalPassword(password);
     const offlineUser = getOfflineUsers().find(
       (u) => u.email === normalizedEmail && u.passwordHash === passwordHash,
@@ -350,9 +365,15 @@ export async function loginWithEmail(email: string, password = "") {
       if (me.name) {
         resolvedName = me.name;
       }
+    } else if (options.requireBackend) {
+      throw new Error("Unable to load your account profile from the backend.");
     }
-  } catch {
-    // Fall back to resolved role if /auth/me fails.
+  } catch (error) {
+    if (options.requireBackend) {
+      throw error instanceof Error
+        ? error
+        : new Error("Unable to load your account profile from the backend.");
+    }
   }
 
   const createdMatch = getCreatedLoginIds().find((item) => item.email === normalizedEmail);

@@ -37,13 +37,12 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import wordmark from "@/assets/goodyear-wordmark.png.asset.json";
+import { LoginScreen } from "@/components/boilerwatch/login-screen";
 import { Button } from "@/components/ui/button";
 import {
-  API_BASE,
   apiFetch,
   getStoredEmail,
   logout,
-  plantCodeToId,
   resolveRoleAndPlant,
   useAuthSession,
 } from "@/lib/apiClient";
@@ -433,110 +432,6 @@ function UsersPage({
 function StatusBadge({ status }: { status: MetricStatus }) {
   const label = status === "met" ? "MET" : status === "no_data" ? "NO DATA" : "MISS";
   return <span className={`u-status u-status-${status}`}>{label}</span>;
-}
-
-function UtilityLogin() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-    setBusy(true);
-    try {
-      const response = await fetch(`${API_BASE}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(
-          body?.error?.message ?? body?.detail ?? "Unable to sign in. Check your credentials.",
-        );
-      }
-      const tokenData = await response.json();
-      const profileResponse = await fetch(`${API_BASE}/auth/me`, {
-        headers: { Authorization: `Bearer ${tokenData.access_token}` },
-      });
-      if (!profileResponse.ok) throw new Error("Unable to load your account profile.");
-      const profile = await profileResponse.json();
-      const plantsResponse = await fetch(`${API_BASE}/plants`, {
-        headers: { Authorization: `Bearer ${tokenData.access_token}` },
-      });
-      if (!plantsResponse.ok) throw new Error("Unable to load your assigned plant.");
-      const assignedPlants = (await plantsResponse.json()) as { code: string }[];
-      localStorage.setItem("bw_token", tokenData.access_token);
-      localStorage.setItem("bw_refresh_token", tokenData.refresh_token);
-      localStorage.setItem("bw_email", profile.email);
-      localStorage.setItem("bw_user_name", profile.name);
-      localStorage.setItem("bw_user_role", profile.role);
-      if (assignedPlants[0]) {
-        localStorage.setItem("bw_user_plant", plantCodeToId(assignedPlants[0].code));
-      }
-      localStorage.setItem("bw_logged_in", "1");
-      window.dispatchEvent(new Event("bw-auth-changed"));
-    } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : "Unable to sign in.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="u-login-page">
-      <div className="u-login-brand">
-        <img src={wordmark.url} alt="Goodyear" />
-        <span>ASIA PACIFIC · UTILITY OPERATIONS</span>
-      </div>
-      <section className="u-login-card">
-        <div className="u-login-icon">
-          <Activity size={21} />
-        </div>
-        <p className="u-eyebrow">DAILY PERFORMANCE CONTROL</p>
-        <h1>Welcome back</h1>
-        <p className="u-login-copy">Sign in to review utility performance across Asia Pacific.</p>
-        <form className="u-login-form" onSubmit={submit}>
-          <label>
-            <span>Work email</span>
-            <input
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="name@goodyear.com"
-              required
-            />
-          </label>
-          <label>
-            <span>Password</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Enter your password"
-              required
-            />
-          </label>
-          {error && (
-            <div className="u-form-error" role="alert">
-              {error}
-            </div>
-          )}
-          <Button className="u-login-submit" type="submit" disabled={busy}>
-            {busy ? "Signing in..." : "Sign in"}
-          </Button>
-          <p className="u-login-footnote">
-            <CircleHelp size={14} /> Your access level comes from your account.
-          </p>
-        </form>
-      </section>
-      <p className="u-login-footer">SECURE UTILITY PERFORMANCE · DECEMBER 2026 ONWARD</p>
-    </div>
-  );
 }
 
 function ChartCard({
@@ -1168,7 +1063,7 @@ export function UtilityApp() {
       </div>
     );
   }
-  if (!loggedIn) return <UtilityLogin />;
+  if (!loggedIn) return <LoginScreen backendRequired />;
 
   const storedRole = resolveRoleAndPlant(getStoredEmail()).role;
   const role =

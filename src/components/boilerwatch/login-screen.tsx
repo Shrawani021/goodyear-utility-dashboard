@@ -17,7 +17,7 @@ import type { UserRole } from "@/types";
 
 const ROLES: UserRole[] = ["Owner", "Plant Manager", "Supervisor", "Viewer"];
 
-export function LoginScreen() {
+export function LoginScreen({ backendRequired = false }: { backendRequired?: boolean }) {
   const [mode, setMode] = useState<"signin" | "create">("signin");
 
   // Sign-in fields start completely empty — no pre-filled credentials.
@@ -30,7 +30,7 @@ export function LoginScreen() {
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
   const [showRegPw, setShowRegPw] = useState(false);
-  const [regRole, setRegRole] = useState<UserRole>("Owner");
+  const regRole: UserRole = "Viewer";
   const [regPlantCode, setRegPlantCode] = useState("AUR");
 
   const [createdIds, setCreatedIds] = useState<CreatedLoginId[]>([]);
@@ -48,7 +48,7 @@ export function LoginScreen() {
     setSuccessMsg("");
     setSubmitting(true);
     try {
-      const result = await loginWithEmail(loginEmail, loginPassword);
+      const result = await loginWithEmail(loginEmail, loginPassword, { requireBackend: backendRequired });
       setRole(result.role, result.plantId, result.name);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Invalid email or password.");
@@ -67,9 +67,9 @@ export function LoginScreen() {
         email: regEmail,
         password: regPassword,
         role: regRole,
-        plantCode: regRole === "Owner" ? "ALL" : regPlantCode,
+        plantCode: regPlantCode,
         autoSignIn,
-      });
+      }, { requireBackend: backendRequired });
       setCreatedIds(getCreatedLoginIds());
 
       if (autoSignIn) {
@@ -78,17 +78,13 @@ export function LoginScreen() {
       }
 
       const createdEmail = regEmail.trim().toLowerCase();
-      setSuccessMsg(`Created ${regRole} login ID: ${createdEmail}. You can create another role ID or sign in now.`);
+      setSuccessMsg(`Created ${regRole} login ID: ${createdEmail}. You can sign in now.`);
       setLoginEmail(createdEmail);
       setLoginPassword("");
       setRegName("");
       setRegEmail("");
       setRegPassword("");
 
-      // Advance to the next uncreated role slot automatically for convenience.
-      const updatedList = getCreatedLoginIds();
-      const nextUncreated = ROLES.find((r) => !updatedList.some((item) => item.role === r));
-      if (nextUncreated) setRegRole(nextUncreated);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Unable to create login ID.");
     } finally {
@@ -102,8 +98,11 @@ export function LoginScreen() {
   };
 
   const startCreatingForRole = (role: UserRole) => {
+    if (role !== "Viewer") {
+      setError("Only Viewer accounts can self-register. Ask an Owner to create elevated accounts.");
+      return;
+    }
     setMode("create");
-    setRegRole(role);
     setError("");
     setSuccessMsg("");
   };
@@ -171,7 +170,7 @@ export function LoginScreen() {
               <CardDescription className="mt-1">
                 {mode === "signin"
                   ? "Enter your own email and password to access BoilerWatch AP."
-                  : "Register your own custom login ID and choose one of the 4 operational roles."}
+                  : "Create a Viewer login ID. An Owner creates accounts for elevated roles."}
               </CardDescription>
             </div>
           </CardHeader>
@@ -335,37 +334,31 @@ export function LoginScreen() {
                     </label>
                     <select
                       id="bw-reg-role"
-                      value={regRole}
-                      onChange={(event) => setRegRole(event.target.value as UserRole)}
+                      value="Viewer"
+                      disabled
+                      className="flex h-9 w-full rounded-md border border-input bg-muted px-3 py-1 text-sm shadow-xs"
+                    >
+                      <option>Viewer — self-registration</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="bw-reg-plant" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Assigned Plant
+                    </label>
+                    <select
+                      id="bw-reg-plant"
+                      value={regPlantCode}
+                      onChange={(event) => setRegPlantCode(event.target.value)}
                       className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
                     >
-                      {ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
+                      {PLANT_OPTIONS.map((plant) => (
+                        <option key={plant.code} value={plant.code}>
+                          {plant.name}
                         </option>
                       ))}
                     </select>
                   </div>
-
-                  {regRole !== "Owner" && (
-                    <div className="space-y-1.5">
-                      <label htmlFor="bw-reg-plant" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Assigned Plant
-                      </label>
-                      <select
-                        id="bw-reg-plant"
-                        value={regPlantCode}
-                        onChange={(event) => setRegPlantCode(event.target.value)}
-                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                      >
-                        {PLANT_OPTIONS.map((plant) => (
-                          <option key={plant.code} value={plant.code}>
-                            {plant.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
                 </div>
 
                 {error && (
@@ -412,9 +405,9 @@ export function LoginScreen() {
               <KeyRound className="h-4 w-4" />
               Your 4 Role Login IDs
             </div>
-            <CardTitle className="text-lg text-white">Create Your Own 4 Accounts</CardTitle>
+            <CardTitle className="text-lg text-white">Role-based access</CardTitle>
             <CardDescription className="text-white/70 text-xs">
-              Nothing is pre-set. Create your own login IDs for each of the 4 roles below, then sign in with the email and password you set.
+              Create a Viewer account here. An Owner assigns elevated roles and plant access.
             </CardDescription>
           </CardHeader>
 
@@ -447,33 +440,25 @@ export function LoginScreen() {
                         </p>
                       ) : (
                         <p className="mt-1 text-xs italic text-white/50">
-                          Not created yet — set your own email &amp; password
+                          {role === "Viewer"
+                            ? "Not created yet — set your own email & password"
+                            : "Created by an Owner from User management"}
                         </p>
                       )}
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      {latest ? (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => startCreatingForRole(role)}
-                            className="border-white/25 bg-transparent text-white hover:bg-white/15 hover:text-white text-xs h-8"
-                          >
-                            + Add
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => selectEmailForSignIn(latest.email)}
-                            className="bg-[var(--brand-yellow)] text-[var(--brand-navy)] hover:bg-[var(--brand-yellow)]/90 font-bold text-xs h-8"
-                          >
-                            Use Email
-                          </Button>
-                        </>
-                      ) : (
+                      {latest && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => selectEmailForSignIn(latest.email)}
+                          className="bg-[var(--brand-yellow)] text-[var(--brand-navy)] hover:bg-[var(--brand-yellow)]/90 font-bold text-xs h-8"
+                        >
+                          Use Email
+                        </Button>
+                      )}
+                      {role === "Viewer" ? (
                         <Button
                           type="button"
                           size="sm"
@@ -481,8 +466,10 @@ export function LoginScreen() {
                           className="bg-[var(--brand-yellow)] text-[var(--brand-navy)] hover:bg-[var(--brand-yellow)]/90 font-bold text-xs h-8"
                         >
                           <UserPlus className="h-3.5 w-3.5 mr-1" />
-                          Create ID
+                          {latest ? "+ Add" : "Create ID"}
                         </Button>
+                      ) : (
+                        <span className="text-xs text-white/60">Owner-managed</span>
                       )}
                     </div>
                   </div>
