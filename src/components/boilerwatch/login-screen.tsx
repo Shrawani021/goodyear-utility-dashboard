@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Eye, EyeOff, KeyRound, Lock, Mail, PlusCircle, ShieldCheck, User, UserPlus } from "lucide-react";
-import wordmark from "@/assets/goodyear-wordmark.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -123,7 +122,7 @@ export function LoginScreen({ backendRequired = false }: { backendRequired?: boo
           <CardHeader className="space-y-4 pb-4 border-b border-[var(--border)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="inline-flex items-center gap-3 rounded-md bg-[var(--brand-navy)] px-4 py-2.5 w-fit">
-                <img src={wordmark.url} alt="Goodyear" className="h-7 w-auto object-contain" />
+                <span className="text-sm font-black tracking-tight text-white">GOODYEAR</span>
                 <span className="text-xs font-extrabold tracking-widest text-[var(--brand-yellow)]">
                   BOILERWATCH AP
                 </span>
@@ -256,7 +255,7 @@ export function LoginScreen({ backendRequired = false }: { backendRequired?: boo
                     }}
                     className="font-semibold text-foreground underline underline-offset-2"
                   >
-                    Create your 4 login IDs here
+                    Create a Viewer login ID here
                   </button>
                 </p>
               </form>
