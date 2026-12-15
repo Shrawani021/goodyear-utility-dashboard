@@ -1063,7 +1063,7 @@ export function UtilityApp() {
       </div>
     );
   }
-  if (!loggedIn) return <LoginScreen backendRequired />;
+  if (!loggedIn) return <LoginScreen backendRequired variant="utility" />;
 
   const storedRole = resolveRoleAndPlant(getStoredEmail()).role;
   const role =
