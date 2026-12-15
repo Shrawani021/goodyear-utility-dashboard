@@ -1,0 +1,158 @@
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: utility-dashboard-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-boilerwatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boilerwatch_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-boilerwatch}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-boilerwatch} -d ${POSTGRES_DB:-boilerwatch}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: utility-dashboard-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: utility-dashboard-mqtt
+    ports:
+      - "1884:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqttdata:/mosquitto/data
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: utility-dashboard-mailhog
+    ports:
+      - "1026:1025"
+      - "8026:8025"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: utility-dashboard-api
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-boilerwatch}:${POSTGRES_PASSWORD:-boilerwatch_dev_password}@db:5432/${POSTGRES_DB:-boilerwatch}
+      SYNC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-boilerwatch}:${POSTGRES_PASSWORD:-boilerwatch_dev_password}@db:5432/${POSTGRES_DB:-boilerwatch}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      MQTT_BROKER_HOST: mqtt
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      CORS_ORIGINS: http://localhost:5174,http://localhost:3000
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mqtt:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: utility-dashboard-worker
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info"]
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-boilerwatch}:${POSTGRES_PASSWORD:-boilerwatch_dev_password}@db:5432/${POSTGRES_DB:-boilerwatch}
+      SYNC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-boilerwatch}:${POSTGRES_PASSWORD:-boilerwatch_dev_password}@db:5432/${POSTGRES_DB:-boilerwatch}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+    volumes:
+      - ./backend:/app
+    depends_on:
+      api:
+        condition: service_healthy
+
+  beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: utility-dashboard-beat
+    command: ["celery", "-A", "app.worker.celery_app", "beat", "--loglevel=info"]
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-boilerwatch}:${POSTGRES_PASSWORD:-boilerwatch_dev_password}@db:5432/${POSTGRES_DB:-boilerwatch}
+      SYNC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-boilerwatch}:${POSTGRES_PASSWORD:-boilerwatch_dev_password}@db:5432/${POSTGRES_DB:-boilerwatch}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    volumes:
+      - ./backend:/app
+    depends_on:
+      api:
+        condition: service_healthy
+
+  simulator:
+    build:
+      context: ./simulator
+      dockerfile: Dockerfile
+    container_name: utility-dashboard-simulator
+    environment:
+      SYNC_DATABASE_URL: postgresql://boilerwatch:boilerwatch_dev_password@db:5432/boilerwatch
+      REDIS_URL: redis://redis:6379/0
+      API_BASE: http://api:8000/api/v1
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: 1883
+      SIMULATOR_INTERVAL_SECONDS: 8
+      SIMULATOR_TRANSPORT: mqtt
+    depends_on:
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+    container_name: utility-dashboard-frontend
+    ports:
+      - "5174:5173"
+    environment:
+      VITE_API_URL: http://localhost:8001/api/v1
+      VITE_WS_URL: ws://localhost:8001/ws/stream
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  mqttdata:
