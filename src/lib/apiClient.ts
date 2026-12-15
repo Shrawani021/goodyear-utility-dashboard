@@ -3,11 +3,11 @@ import type { UserRole } from "@/types";
 
 export const API_BASE =
   (typeof import.meta !== "undefined" && import.meta.env?.["VITE_API_URL"]) ||
-  "http://localhost:8000/api/v1";
+  "http://localhost:8001/api/v1";
 
 export const WS_BASE =
   (typeof import.meta !== "undefined" && import.meta.env?.["VITE_WS_URL"]) ||
-  "ws://localhost:8000/ws/stream";
+  "ws://localhost:8001/ws/stream";
 
 export interface CreatedLoginId {
   name: string;

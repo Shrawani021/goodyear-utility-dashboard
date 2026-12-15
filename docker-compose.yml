@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boilerwatch_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-boilerwatch}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,7 +20,7 @@ services:
     image: redis:7-alpine
     container_name: utility-dashboard-redis
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -33,7 +33,7 @@ services:
     image: eclipse-mosquitto:2
     container_name: utility-dashboard-mqtt
     ports:
-      - "1884:1883"
+      - "127.0.0.1:1884:1883"
     volumes:
       - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mqttdata:/mosquitto/data
@@ -42,8 +42,8 @@ services:
     image: mailhog/mailhog:latest
     container_name: utility-dashboard-mailhog
     ports:
-      - "1026:1025"
-      - "8026:8025"
+      - "127.0.0.1:1026:1025"
+      - "127.0.0.1:8026:8025"
 
   api:
     build:
@@ -61,9 +61,9 @@ services:
       MQTT_BROKER_HOST: mqtt
       SMTP_HOST: mailhog
       SMTP_PORT: 1025
-      CORS_ORIGINS: http://localhost:5174,http://localhost:3000
+      CORS_ORIGINS: http://localhost:5174,http://localhost:3000,https://goodyear-utility-dashboard.vercel.app
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     volumes:
       - ./backend:/app
     depends_on:
@@ -144,7 +144,7 @@ services:
       dockerfile: frontend.Dockerfile
     container_name: utility-dashboard-frontend
     ports:
-      - "5174:5173"
+      - "127.0.0.1:5174:5173"
     environment:
       VITE_API_URL: http://localhost:8001/api/v1
       VITE_WS_URL: ws://localhost:8001/ws/stream

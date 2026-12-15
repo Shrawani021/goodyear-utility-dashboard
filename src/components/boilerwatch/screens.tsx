@@ -33,7 +33,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { apiFetch, getStoredEmail, loginWithEmail, useLiveWebSocket } from "@/lib/apiClient";
+import {
+  API_BASE,
+  apiFetch,
+  getStoredEmail,
+  loginWithEmail,
+  useLiveWebSocket,
+} from "@/lib/apiClient";
 import { useBoilerwatch } from "@/components/boilerwatch/context";
 import type { DemoState } from "@/types";
 
@@ -1198,7 +1204,7 @@ export function ReportsScreen() {
 
   const downloadCsv = async () => {
     const token = localStorage.getItem("bw_token");
-    const res = await fetch("http://localhost:8000/api/v1/reports/export/csv", {
+    const res = await fetch(`${API_BASE}/reports/export/csv`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     const blob = await res.blob();

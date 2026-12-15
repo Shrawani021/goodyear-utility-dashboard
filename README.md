@@ -33,6 +33,10 @@ docker compose up --build -d
 - **Utility API & Swagger Docs**: http://localhost:8001/docs
 - **Utility MailHog**: http://localhost:8026
 
+### Vercel demo on this computer
+
+The Vercel build uses the local API defaults (`http://localhost:8001/api/v1` and `ws://localhost:8001/ws/stream`) when no `VITE_API_URL` or `VITE_WS_URL` variables are configured. This lets the Vercel page opened on this same computer use the local Docker backend while the stack is running. It is only a same-computer demo: other people opening the Vercel link will try to connect to their own computer, not this one. For a shared/public demo, deploy the backend and use its HTTPS/WSS URLs instead.
+
 The original `goodyear-main` app can stay running separately:
 
 - **Original frontend**: http://localhost:5173
