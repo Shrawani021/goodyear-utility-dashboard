@@ -172,13 +172,26 @@ export function LoginScreen({
         >
           <CardHeader className="space-y-4 pb-4 border-b border-[var(--border)]">
             {isUtility ? (
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-[var(--brand-navy)]">
-                  <Activity className="h-6 w-6" />
-                </span>
-                <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                  Daily Performance Control
-                </span>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-[var(--brand-navy)]">
+                    <Activity className="h-6 w-6" />
+                  </span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                    Daily Performance Control
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode(mode === "signin" ? "create" : "signin");
+                    setError("");
+                    setSuccessMsg("");
+                  }}
+                  className="text-sm font-semibold text-[var(--brand-navy)] underline underline-offset-2"
+                >
+                  {mode === "signin" ? "Create account" : "Back to sign in"}
+                </button>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -454,6 +467,12 @@ export function LoginScreen({
                     </select>
                   </div>
                 </div>
+                {isUtility && (
+                  <p className="text-xs text-muted-foreground">
+                    Self-registration creates Viewer accounts only. Owner access requires an
+                    existing Owner account.
+                  </p>
+                )}
 
                 {error && (
                   <div

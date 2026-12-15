@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { LoginScreen } from "@/components/boilerwatch/login-screen";
@@ -18,5 +18,18 @@ describe("LoginScreen", () => {
 
     expect(screen.getByText("BOILERWATCH AP")).toBeInTheDocument();
     expect(screen.getByText("Your 4 Role Login IDs")).toBeInTheDocument();
+  });
+
+  it("shows a sign-in switch while creating a utility Viewer account", () => {
+    render(<LoginScreen backendRequired variant="utility" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Create a Viewer login ID" }));
+
+    expect(screen.getByRole("button", { name: "Back to sign in" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Self-registration creates Viewer accounts only. Owner access requires an existing Owner account.",
+      ),
+    ).toBeInTheDocument();
   });
 });
