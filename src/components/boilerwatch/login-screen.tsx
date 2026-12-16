@@ -21,6 +21,7 @@ import {
   PLANT_OPTIONS,
   registerAccount,
   ROLE_DESCRIPTIONS,
+  startDemoSession,
   type CreatedLoginId,
 } from "@/lib/apiClient";
 import { setRole } from "@/services/api";
@@ -137,6 +138,11 @@ export function LoginScreen({
     setLoginPassword("");
     setError("");
     setSuccessMsg("");
+  };
+
+  const enterDemo = () => {
+    startDemoSession();
+    setRole("Owner", undefined, "AP Demo Owner");
   };
 
   return (
@@ -336,6 +342,22 @@ export function LoginScreen({
                   <ShieldCheck className="h-4 w-4 mr-2 text-[var(--brand-yellow)]" />
                   {submitting ? "Signing in..." : "Sign in"}
                 </Button>
+
+                {isUtility && (
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full font-semibold"
+                      onClick={enterDemo}
+                    >
+                      Explore sample dashboard
+                    </Button>
+                    <p className="text-center text-xs text-muted-foreground">
+                      No account or backend needed. Demo data is read-only and not operational.
+                    </p>
+                  </div>
+                )}
 
                 <p className="text-center text-xs text-muted-foreground pt-1">
                   {isUtility ? "Need access? " : "Don't have your own login ID yet? "}

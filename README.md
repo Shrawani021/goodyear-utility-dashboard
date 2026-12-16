@@ -35,7 +35,20 @@ docker compose up --build -d
 
 ### Vercel demo on this computer
 
-The Vercel build uses the local API defaults (`http://localhost:8001/api/v1` and `ws://localhost:8001/ws/stream`) when no `VITE_API_URL` or `VITE_WS_URL` variables are configured. This lets the Vercel page opened on this same computer use the local Docker backend while the stack is running. It is only a same-computer demo: other people opening the Vercel link will try to connect to their own computer, not this one. For a shared/public demo, deploy the backend and use its HTTPS/WSS URLs instead.
+Without `VITE_API_URL` and `VITE_WS_URL`, normal sign-in and live API requests use `http://localhost:8001/api/v1` and `ws://localhost:8001/ws/stream`. These addresses refer to the device opening the page, so live data only works on your computer while its Docker backend is running; on a phone or another computer, `localhost` refers to that device.
+
+The deployed site opens directly into a read-only sample dashboard when its API URL is not configured or points to localhost. Visitors can browse the overview, data table, insights, alerts, targets and users without starting the project or signing in. The UI clearly labels the values as simulated demo data; changes are not saved. To use live data instead, configure a publicly reachable backend.
+
+To make the app available from any device at any time:
+
+1. Deploy the backend to an always-on host, along with its required PostgreSQL database and Redis service. Keep the database on persistent storage. Deploy the Celery worker and beat services too if you need background alerts and scheduled jobs.
+2. Set the backend's `CORS_ORIGINS` to include the exact Vercel frontend origin, such as `https://goodyear-utility-dashboard.vercel.app` (and any custom domain).
+3. In the Vercel project, open **Settings → Environment Variables** and set:
+   - `VITE_API_URL` to `https://<your-backend-host>/api/v1`
+   - `VITE_WS_URL` to `wss://<your-backend-host>/ws/stream`
+4. Redeploy the frontend so the new `VITE_*` values are included in its build. Confirm the backend's `/health` endpoint is reachable over HTTPS.
+
+The backend URL must be publicly reachable; do not use `localhost` or a private LAN address for a public deployment. The backend is not deployed by publishing the frontend to Vercel.
 
 The original `goodyear-main` app can stay running separately:
 

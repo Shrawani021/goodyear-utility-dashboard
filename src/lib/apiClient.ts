@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import type { UserRole } from "@/types";
 
-export const API_BASE =
-  (typeof import.meta !== "undefined" && import.meta.env?.["VITE_API_URL"]) ||
-  "http://localhost:8001/api/v1";
+const configuredApiUrl =
+  typeof import.meta !== "undefined" ? import.meta.env?.["VITE_API_URL"] : undefined;
+
+function isLocalApiUrl(url: string | undefined) {
+  if (!url) return true;
+  try {
+    return ["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname);
+  } catch {
+    return true;
+  }
+}
+
+export const isPublicDemoBuild =
+  typeof import.meta !== "undefined" &&
+  import.meta.env?.PROD === true &&
+  isLocalApiUrl(configuredApiUrl);
+
+export const API_BASE = configuredApiUrl || "http://localhost:8001/api/v1";
 
 export const WS_BASE =
   (typeof import.meta !== "undefined" && import.meta.env?.["VITE_WS_URL"]) ||
@@ -108,6 +123,24 @@ export function isLoggedIn(): boolean {
   return localStorage.getItem("bw_logged_in") === "1";
 }
 
+export function isDemoSession(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem("bw_demo_mode") === "1";
+}
+
+export function startDemoSession() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem("bw_token");
+  localStorage.removeItem("bw_refresh_token");
+  localStorage.setItem("bw_email", "demo.owner@goodyear-ap.com");
+  localStorage.setItem("bw_user_name", "AP Demo Owner");
+  localStorage.setItem("bw_user_role", "Owner");
+  localStorage.setItem("bw_user_plant", "aurangabad");
+  localStorage.setItem("bw_demo_mode", "1");
+  localStorage.setItem("bw_logged_in", "1");
+  window.dispatchEvent(new Event("bw-auth-changed"));
+}
+
 export function subscribeAuth(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const handler = () => listener();
@@ -142,6 +175,7 @@ export function logout() {
   localStorage.removeItem("bw_user_name");
   localStorage.removeItem("bw_user_role");
   localStorage.removeItem("bw_user_plant");
+  localStorage.removeItem("bw_demo_mode");
   localStorage.removeItem("bw_logged_in");
   window.dispatchEvent(new Event("bw-auth-changed"));
 }

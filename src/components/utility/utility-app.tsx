@@ -42,90 +42,30 @@ import { Button } from "@/components/ui/button";
 import {
   apiFetch,
   getStoredEmail,
+  isDemoSession,
+  isPublicDemoBuild,
   logout,
   resolveRoleAndPlant,
   useAuthSession,
 } from "@/lib/apiClient";
+import {
+  createUtilityDemoDashboard,
+  utilityDemoAlerts,
+  type UtilityDemoAlert,
+  type UtilityDemoDashboard,
+  type UtilityDemoMetric,
+  type UtilityDemoRecord,
+  type UtilityDemoStatus,
+} from "@/services/utilityDemoData";
 import "./utility-app.css";
 
 type AppPage = "overview" | "data" | "charts" | "alerts" | "settings" | "users" | "detail";
-type MetricStatus = "met" | "amber" | "red" | "no_data";
+type MetricStatus = UtilityDemoStatus;
 type Role = "owner" | "plant_manager" | "supervisor" | "viewer";
-
-interface Metric {
-  key: string;
-  name: string;
-  unit: string;
-  direction: "lower" | "higher";
-  kind?: "ratio" | "sum";
-  amber_limit_pct?: number;
-  red_limit_pct?: number;
-  owner_user_id?: string | null;
-  email_recipients?: string[];
-}
-
-interface KpiRecord {
-  id: string;
-  plant_code: string;
-  day: string;
-  metric_key: string;
-  name: string;
-  unit: string;
-  direction: "lower" | "higher";
-  plan: number | null;
-  actual: number | null;
-  variance: number | null;
-  variance_pct: number | null;
-  status: MetricStatus;
-  reason: string;
-  is_demo: boolean;
-  approved: boolean;
-  unusual: boolean;
-  production_mt?: number | null;
-}
-
-interface PlantSummary {
-  code: string;
-  name: string;
-  today: string | null;
-  met: number;
-  missed: number;
-  no_data: number;
-}
-
-interface DashboardData {
-  month: string;
-  selected_code: string;
-  review_date: string;
-  metrics: Metric[];
-  records: KpiRecord[];
-  plant_records: KpiRecord[];
-  production: { plant_code: string; day: string; production_mt: number }[];
-  plants: { id: string; code: string; name: string }[];
-  plant_summaries: PlantSummary[];
-  configs: Metric[];
-  role: Role;
-  user: { id: string; name: string; email: string };
-  days_in_month: number;
-  visible_codes: string[];
-}
-
-interface UtilityAlertRecord {
-  id: string;
-  plant_code: string;
-  plant_name: string;
-  metric_key: string;
-  metric_name: string;
-  start_date: string;
-  last_red_date: string;
-  severity: string;
-  owner: string;
-  reason: string;
-  action: string;
-  due_date: string | null;
-  status: string;
-  email_status: string;
-}
+type Metric = UtilityDemoMetric;
+type KpiRecord = UtilityDemoRecord;
+type DashboardData = UtilityDemoDashboard;
+type UtilityAlertRecord = UtilityDemoAlert;
 
 interface KpiStats {
   today: KpiRecord | undefined;
@@ -258,12 +198,45 @@ interface UtilityUser {
   is_active: boolean;
 }
 
+const DEMO_USERS: UtilityUser[] = [
+  {
+    id: "demo-owner",
+    name: "AP Regional Utility Owner",
+    email: "demo.owner@goodyear-ap.com",
+    role: "owner",
+    is_active: true,
+  },
+  {
+    id: "demo-manager",
+    name: "Aurangabad Plant Manager",
+    email: "manager.aur@goodyear-ap.com",
+    role: "plant_manager",
+    is_active: true,
+  },
+  {
+    id: "demo-supervisor",
+    name: "Aurangabad Supervisor",
+    email: "sup1.aur@goodyear-ap.com",
+    role: "supervisor",
+    is_active: true,
+  },
+  {
+    id: "demo-viewer",
+    name: "Aurangabad Viewer",
+    email: "viewer.aur@goodyear-ap.com",
+    role: "viewer",
+    is_active: true,
+  },
+];
+
 function UsersPage({
   plants,
   notify,
+  demoMode,
 }: {
   plants: DashboardData["plants"];
   notify: (message: string) => void;
+  demoMode: boolean;
 }) {
   const [users, setUsers] = useState<UtilityUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
@@ -276,13 +249,18 @@ function UsersPage({
 
   const loadUsers = useCallback(() => {
     setLoadingUsers(true);
+    if (demoMode) {
+      setUsers(DEMO_USERS);
+      setLoadingUsers(false);
+      return;
+    }
     apiFetch<UtilityUser[]>("/users")
       .then(setUsers)
       .catch((loadError: unknown) =>
         setError(loadError instanceof Error ? loadError.message : "Unable to load users."),
       )
       .finally(() => setLoadingUsers(false));
-  }, []);
+  }, [demoMode]);
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
@@ -290,6 +268,10 @@ function UsersPage({
   const createUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    if (demoMode) {
+      notify("Demo mode is read-only. User changes are not saved.");
+      return;
+    }
     try {
       await apiFetch("/users", {
         method: "POST",
@@ -317,7 +299,11 @@ function UsersPage({
         <div>
           <p className="u-eyebrow">OWNER CONTROLS</p>
           <h1>User management</h1>
-          <p>Create accounts and assign role-based plant access.</p>
+          <p>
+            {demoMode
+              ? "Sample accounts for demonstration. Changes are not saved."
+              : "Create accounts and assign role-based plant access."}
+          </p>
         </div>
       </div>
       <section className="u-user-create-card">
@@ -328,6 +314,7 @@ function UsersPage({
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
+              disabled={demoMode}
               required
               minLength={2}
             />
@@ -338,6 +325,7 @@ function UsersPage({
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              disabled={demoMode}
               required
             />
           </label>
@@ -347,6 +335,7 @@ function UsersPage({
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              disabled={demoMode}
               required
               minLength={8}
               autoComplete="new-password"
@@ -354,7 +343,11 @@ function UsersPage({
           </label>
           <label>
             <span>Role</span>
-            <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
+            <select
+              value={role}
+              onChange={(event) => setRole(event.target.value as Role)}
+              disabled={demoMode}
+            >
               <option value="viewer">Viewer</option>
               <option value="supervisor">Supervisor</option>
               <option value="plant_manager">Plant Manager</option>
@@ -364,7 +357,12 @@ function UsersPage({
           {role !== "owner" && (
             <label>
               <span>Assigned plant</span>
-              <select value={plantId} onChange={(event) => setPlantId(event.target.value)} required>
+              <select
+                value={plantId}
+                onChange={(event) => setPlantId(event.target.value)}
+                required
+                disabled={demoMode}
+              >
                 {plants.map((plant) => (
                   <option value={plant.id} key={plant.id}>
                     {plant.name} ({plant.code})
@@ -373,7 +371,7 @@ function UsersPage({
               </select>
             </label>
           )}
-          <Button type="submit" className="u-login-submit">
+          <Button type="submit" className="u-login-submit" disabled={demoMode}>
             Create account
           </Button>
         </form>
@@ -983,6 +981,7 @@ function createChartOptions(
 
 export function UtilityApp() {
   const { hydrated, loggedIn } = useAuthSession();
+  const demoMode = isDemoSession() || isPublicDemoBuild;
   const [page, setPage] = useState<AppPage>("overview");
   const [month, setMonth] = useState("2026-12");
   const [plantCode, setPlantCode] = useState("AP");
@@ -1007,10 +1006,21 @@ export function UtilityApp() {
   }, [darkMode]);
 
   useEffect(() => {
-    if (!hydrated || !loggedIn) return;
+    if (!hydrated || (!loggedIn && !isPublicDemoBuild)) return;
     let active = true;
     const requestPlantCode = plantCode === "AP" ? getDefaultUtilityPlantCode() : plantCode;
     if (requestPlantCode !== plantCode) setPlantCode(requestPlantCode);
+    if (demoMode) {
+      const demoData = createUtilityDemoDashboard(month, requestPlantCode);
+      setData(demoData);
+      setAlerts(utilityDemoAlerts);
+      setReviewDate(demoData.review_date);
+      setError("");
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
     setLoading(true);
     setError("");
     Promise.all([
@@ -1039,7 +1049,7 @@ export function UtilityApp() {
     return () => {
       active = false;
     };
-  }, [hydrated, loggedIn, month, plantCode, refresh]);
+  }, [demoMode, hydrated, loggedIn, month, plantCode, refresh]);
 
   const displayRecords = data?.records ?? EMPTY_RECORDS;
   const allPlantsRecords = data?.plant_records ?? EMPTY_RECORDS;
@@ -1063,7 +1073,9 @@ export function UtilityApp() {
       </div>
     );
   }
-  if (!loggedIn) return <LoginScreen backendRequired variant="utility" />;
+  if (!loggedIn && !isPublicDemoBuild) {
+    return <LoginScreen backendRequired variant="utility" />;
+  }
 
   const storedRole = resolveRoleAndPlant(getStoredEmail()).role;
   const role =
@@ -1076,8 +1088,8 @@ export function UtilityApp() {
           ? "supervisor"
           : "viewer");
   const canViewAP = role === "owner" || role === "plant_manager";
-  const canEdit = role === "owner" || role === "supervisor";
-  const canApprove = role === "owner" || role === "plant_manager";
+  const canEdit = !demoMode && (role === "owner" || role === "supervisor");
+  const canApprove = !demoMode && (role === "owner" || role === "plant_manager");
   const isOwner = role === "owner";
 
   const notify = (message: string) => {
@@ -1135,6 +1147,10 @@ export function UtilityApp() {
     alert: UtilityAlertRecord,
     patch: { reason?: string; action?: string; status?: string },
   ) => {
+    if (demoMode) {
+      notify("Demo mode is read-only. Alert changes are not saved.");
+      return;
+    }
     try {
       await apiFetch(`/utility/alerts/${alert.id}`, {
         method: "PATCH",
@@ -1148,6 +1164,10 @@ export function UtilityApp() {
   };
 
   const updateConfig = async (config: Metric, amber: number, red: number, recipients: string[]) => {
+    if (demoMode) {
+      notify("Demo mode is read-only. Settings changes are not saved.");
+      return;
+    }
     try {
       await apiFetch("/utility/config", {
         method: "PUT",
@@ -1231,8 +1251,8 @@ export function UtilityApp() {
           )}
         </nav>
         <div className="u-sidebar-bottom">
-          <div className="u-sidebar-status">
-            <span /> SYSTEM OPERATIONAL
+          <div className={`u-sidebar-status${demoMode ? " is-demo" : ""}`}>
+            <span /> {demoMode ? "DEMO · SAMPLE DATA" : "SYSTEM OPERATIONAL"}
           </div>
           <div>DECEMBER 2026 · AP REGION</div>
         </div>
@@ -1320,9 +1340,16 @@ export function UtilityApp() {
               </div>
               <ChevronDown size={15} />
             </div>
-            <button type="button" className="u-icon-button" onClick={logout} aria-label="Sign out">
-              <LogOut size={18} />
-            </button>
+            {!isPublicDemoBuild && (
+              <button
+                type="button"
+                className="u-icon-button"
+                onClick={logout}
+                aria-label="Sign out"
+              >
+                <LogOut size={18} />
+              </button>
+            )}
           </div>
         </header>
 
@@ -1383,6 +1410,7 @@ export function UtilityApp() {
                   reviewDate={reviewDate}
                   canEdit={canEdit}
                   canApprove={canApprove}
+                  demoMode={demoMode}
                   onSave={setRecord}
                   onApprove={approveRecord}
                   onSaveProduction={setProduction}
@@ -1409,17 +1437,24 @@ export function UtilityApp() {
                 />
               )}
               {page === "alerts" && (
-                <AlertsPage alerts={alerts} role={role} onUpdate={changeAlert} />
+                <AlertsPage
+                  alerts={alerts}
+                  role={role}
+                  onUpdate={changeAlert}
+                  readOnly={demoMode}
+                />
               )}
               {page === "settings" && isOwner && (
-                <SettingsPage configs={data.configs} onSave={updateConfig} />
+                <SettingsPage configs={data.configs} onSave={updateConfig} readOnly={demoMode} />
               )}
               {page === "settings" && !isOwner && (
                 <div className="u-no-access">
                   Only an Owner can change KPI targets and alert limits.
                 </div>
               )}
-              {page === "users" && isOwner && <UsersPage plants={data.plants} notify={notify} />}
+              {page === "users" && isOwner && (
+                <UsersPage plants={data.plants} notify={notify} demoMode={demoMode} />
+              )}
             </>
           ) : null}
         </section>
@@ -1542,8 +1577,8 @@ function OverviewPage({
           </p>
         </div>
         <div className="u-heading-actions">
-          <span className="u-live-label">
-            <span /> Live data
+          <span className={`u-live-label${demoMode ? " is-demo" : ""}`}>
+            <span /> {demoMode ? "Sample demo data" : "Live data"}
           </span>
           <button className="u-secondary-button" type="button" onClick={() => onPage("data")}>
             <FileSpreadsheet size={16} /> Enter daily data
@@ -1715,6 +1750,7 @@ function DataPage({
   reviewDate,
   canEdit,
   canApprove,
+  demoMode,
   onSave,
   onApprove,
   onSaveProduction,
@@ -1729,6 +1765,7 @@ function DataPage({
   reviewDate: string;
   canEdit: boolean;
   canApprove: boolean;
+  demoMode: boolean;
   onSave: (
     record: KpiRecord,
     changes: Partial<Pick<KpiRecord, "plan" | "actual" | "reason">>,
@@ -1990,8 +2027,10 @@ function DataPage({
       </div>
       {!canEdit && (
         <div className="u-info-banner">
-          <CircleHelp size={16} /> You have read-only data access. Ask a Supervisor to enter or
-          correct daily values.
+          <CircleHelp size={16} />{" "}
+          {demoMode
+            ? "Demo mode is read-only. Sample changes are not saved."
+            : "You have read-only data access. Ask a Supervisor to enter or correct daily values."}
         </div>
       )}
       {canApprove && (
@@ -2327,9 +2366,11 @@ function AlertsPage({
   alerts,
   role,
   onUpdate,
+  readOnly,
 }: {
   alerts: UtilityAlertRecord[];
   role: Role;
+  readOnly: boolean;
   onUpdate: (
     alert: UtilityAlertRecord,
     patch: { reason?: string; action?: string; status?: string },
@@ -2359,6 +2400,11 @@ function AlertsPage({
         </span>
         <small>Daily alert checks run on the scheduled worker.</small>
       </div>
+      {readOnly && (
+        <div className="u-info-banner">
+          <CircleHelp size={16} /> Demo mode is read-only. Alert changes are not saved.
+        </div>
+      )}
       {!alerts.length ? (
         <div className="u-empty-card">
           <CheckCircle2 size={30} />
@@ -2386,7 +2432,7 @@ function AlertsPage({
                 <span>Owner {alert.owner}</span>
                 <span>Email: {alert.email_status.replace("_", " ")}</span>
               </div>
-              <AlertEditor alert={alert} role={role} onUpdate={onUpdate} />
+              <AlertEditor alert={alert} role={role} onUpdate={onUpdate} readOnly={readOnly} />
             </article>
           ))}
         </div>
@@ -2399,9 +2445,11 @@ function AlertEditor({
   alert,
   role,
   onUpdate,
+  readOnly,
 }: {
   alert: UtilityAlertRecord;
   role: Role;
+  readOnly: boolean;
   onUpdate: (
     alert: UtilityAlertRecord,
     patch: { reason?: string; action?: string; status?: string },
@@ -2418,6 +2466,7 @@ function AlertEditor({
           rows={2}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
+          disabled={readOnly}
           placeholder="Add the root cause..."
         />
       </label>
@@ -2427,6 +2476,7 @@ function AlertEditor({
           rows={2}
           value={action}
           onChange={(event) => setAction(event.target.value)}
+          disabled={readOnly}
           placeholder="Describe the next action..."
         />
       </label>
@@ -2434,6 +2484,7 @@ function AlertEditor({
         <button
           type="button"
           className="u-secondary-button"
+          disabled={readOnly}
           onClick={() => onUpdate(alert, { reason, action })}
         >
           Save details
@@ -2442,6 +2493,7 @@ function AlertEditor({
           <button
             type="button"
             className="u-secondary-button"
+            disabled={readOnly}
             onClick={() => onUpdate(alert, { status: "in_progress" })}
           >
             Start action
@@ -2451,6 +2503,7 @@ function AlertEditor({
           <button
             type="button"
             className="u-resolve-button"
+            disabled={readOnly}
             onClick={() => onUpdate(alert, { status: "resolved" })}
           >
             <Check size={15} /> Close action
@@ -2464,8 +2517,10 @@ function AlertEditor({
 function SettingsPage({
   configs,
   onSave,
+  readOnly,
 }: {
   configs: Metric[];
+  readOnly: boolean;
   onSave: (config: Metric, amber: number, red: number, recipients: string[]) => void;
 }) {
   const [values, setValues] = useState<
@@ -2498,6 +2553,11 @@ function SettingsPage({
         <CircleHelp size={16} /> Green means actual meets plan. Amber is a miss within the
         configured red limit; red is beyond it. Daily plan targets remain in the data grid.
       </div>
+      {readOnly && (
+        <div className="u-info-banner">
+          <CircleHelp size={16} /> Demo mode is read-only. Settings changes are not saved.
+        </div>
+      )}
       <div className="u-settings-list">
         {configs.map((config) => {
           const current = values[config.key] ?? { amber: "5", red: "5", recipients: "" };
@@ -2517,6 +2577,7 @@ function SettingsPage({
                   min="0"
                   step="0.1"
                   value={current.amber}
+                  disabled={readOnly}
                   onChange={(event) =>
                     setValues((old) => ({
                       ...old,
@@ -2532,6 +2593,7 @@ function SettingsPage({
                   min="0"
                   step="0.1"
                   value={current.red}
+                  disabled={readOnly}
                   onChange={(event) =>
                     setValues((old) => ({
                       ...old,
@@ -2545,6 +2607,7 @@ function SettingsPage({
                 <input
                   type="text"
                   value={current.recipients}
+                  disabled={readOnly}
                   onChange={(event) =>
                     setValues((old) => ({
                       ...old,
@@ -2557,6 +2620,7 @@ function SettingsPage({
               <button
                 type="button"
                 className="u-secondary-button"
+                disabled={readOnly}
                 onClick={() =>
                   onSave(
                     config,

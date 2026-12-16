@@ -1,9 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { LoginScreen } from "@/components/boilerwatch/login-screen";
 
 describe("LoginScreen", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
   it("uses utility dashboard branding for the utility variant", () => {
     render(<LoginScreen backendRequired variant="utility" />);
 
@@ -31,5 +39,14 @@ describe("LoginScreen", () => {
         "Self-registration creates Viewer accounts only. Owner access requires an existing Owner account.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("opens the utility dashboard demo without requiring a backend", () => {
+    render(<LoginScreen backendRequired variant="utility" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Explore sample dashboard" }));
+
+    expect(localStorage.getItem("bw_demo_mode")).toBe("1");
+    expect(localStorage.getItem("bw_logged_in")).toBe("1");
   });
 });
