@@ -54,14 +54,14 @@ describe("LoginScreen", () => {
   it("shows only sample access for the public utility preview", () => {
     render(<LoginScreen backendRequired demoOnly variant="utility" />);
 
-    expect(screen.getByText("Public demo access")).toBeInTheDocument();
+    expect(screen.getByText("Welcome back")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Live account sign-in is unavailable on this public preview. Open the read-only sample dashboard below.",
+        "Public preview: live sign-in is unavailable. Sample data is read-only.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Email (Login ID)" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Email (Login ID)" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Explore sample dashboard" }));
     expect(localStorage.getItem("bw_demo_mode")).toBe("1");

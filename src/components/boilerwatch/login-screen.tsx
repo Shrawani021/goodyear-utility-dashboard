@@ -249,42 +249,29 @@ export function LoginScreen({
 
             <div>
               <CardTitle className="text-2xl font-bold tracking-tight">
-                {demoOnly
-                  ? "Public demo access"
-                  : isUtility && mode === "signin"
-                    ? "Welcome back"
-                    : mode === "signin"
-                      ? "Control Room Sign In"
-                      : "Create Your Own Login ID"}
+                {isUtility && mode === "signin"
+                  ? "Welcome back"
+                  : mode === "signin"
+                    ? "Control Room Sign In"
+                    : "Create Your Own Login ID"}
               </CardTitle>
               <CardDescription className="mt-1">
-                {demoOnly
-                  ? "Live account sign-in is unavailable on this public preview. Open the read-only sample dashboard below."
-                  : isUtility && mode === "signin"
-                    ? "Sign in to review utility performance across Asia Pacific."
-                    : mode === "signin"
-                      ? "Enter your own email and password to access BoilerWatch AP."
-                      : "Create a Viewer login ID. An Owner creates accounts for elevated roles."}
+                {isUtility && mode === "signin"
+                  ? "Sign in to review utility performance across Asia Pacific."
+                  : mode === "signin"
+                    ? "Enter your own email and password to access BoilerWatch AP."
+                    : "Create a Viewer login ID. An Owner creates accounts for elevated roles."}
               </CardDescription>
             </div>
           </CardHeader>
 
           <CardContent className="pt-6">
-            {demoOnly ? (
-              <div className="space-y-3">
-                <Button
-                  type="button"
-                  className="w-full bg-[var(--brand-navy)] text-white hover:bg-[var(--brand-navy)]/90 font-semibold"
-                  onClick={enterDemo}
-                >
-                  Explore sample dashboard
-                </Button>
-                <p className="text-center text-xs text-muted-foreground">
-                  No account or backend needed. Demo data is read-only and not operational.
-                </p>
-              </div>
-            ) : mode === "signin" ? (
-              <form onSubmit={handleSignIn} className="space-y-4" autoComplete="off">
+            {mode === "signin" ? (
+              <form
+                onSubmit={demoOnly ? (event) => event.preventDefault() : handleSignIn}
+                className="space-y-4"
+                autoComplete="off"
+              >
                 <div className="space-y-1.5">
                   <label
                     htmlFor="bw-login-email"
@@ -299,6 +286,7 @@ export function LoginScreen({
                       type="email"
                       autoComplete="off"
                       required
+                      disabled={demoOnly}
                       value={loginEmail}
                       onChange={(event) => setLoginEmail(event.target.value)}
                       placeholder="Enter your email"
@@ -321,6 +309,7 @@ export function LoginScreen({
                       type={showLoginPw ? "text" : "password"}
                       autoComplete="new-password"
                       required
+                      disabled={demoOnly}
                       value={loginPassword}
                       onChange={(event) => setLoginPassword(event.target.value)}
                       placeholder="Enter your password"
@@ -356,8 +345,8 @@ export function LoginScreen({
                 )}
 
                 <Button
-                  type="submit"
-                  disabled={submitting}
+                  type={demoOnly ? "button" : "submit"}
+                  disabled={demoOnly || submitting}
                   className="w-full bg-[var(--brand-navy)] text-white hover:bg-[var(--brand-navy)]/90 font-semibold"
                 >
                   <ShieldCheck className="h-4 w-4 mr-2 text-[var(--brand-yellow)]" />
@@ -368,32 +357,40 @@ export function LoginScreen({
                   <div className="space-y-2">
                     <Button
                       type="button"
-                      variant="outline"
-                      className="w-full font-semibold"
+                      variant={demoOnly ? "default" : "outline"}
+                      className={
+                        demoOnly
+                          ? "w-full bg-[var(--brand-navy)] text-white hover:bg-[var(--brand-navy)]/90 font-semibold"
+                          : "w-full font-semibold"
+                      }
                       onClick={enterDemo}
                     >
                       Explore sample dashboard
                     </Button>
                     <p className="text-center text-xs text-muted-foreground">
-                      No account or backend needed. Demo data is read-only and not operational.
+                      {demoOnly
+                        ? "Public preview: live sign-in is unavailable. Sample data is read-only."
+                        : "No account or backend needed. Demo data is read-only and not operational."}
                     </p>
                   </div>
                 )}
 
-                <p className="text-center text-xs text-muted-foreground pt-1">
-                  {isUtility ? "Need access? " : "Don't have your own login ID yet? "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("create");
-                      setError("");
-                      setSuccessMsg("");
-                    }}
-                    className="font-semibold text-foreground underline underline-offset-2"
-                  >
-                    {isUtility ? "Create a Viewer login ID" : "Create a Viewer login ID here"}
-                  </button>
-                </p>
+                {!demoOnly && (
+                  <p className="text-center text-xs text-muted-foreground pt-1">
+                    {isUtility ? "Need access? " : "Don't have your own login ID yet? "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("create");
+                        setError("");
+                        setSuccessMsg("");
+                      }}
+                      className="font-semibold text-foreground underline underline-offset-2"
+                    >
+                      {isUtility ? "Create a Viewer login ID" : "Create a Viewer login ID here"}
+                    </button>
+                  </p>
+                )}
               </form>
             ) : (
               <form onSubmit={handleCreateSubmit} className="space-y-3.5" autoComplete="off">
