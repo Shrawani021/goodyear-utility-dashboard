@@ -233,10 +233,14 @@ function UsersPage({
   plants,
   notify,
   demoMode,
+  demoUsers,
+  onDemoUsersChange,
 }: {
   plants: DashboardData["plants"];
   notify: (message: string) => void;
   demoMode: boolean;
+  demoUsers: UtilityUser[];
+  onDemoUsersChange: (users: UtilityUser[]) => void;
 }) {
   const [users, setUsers] = useState<UtilityUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
@@ -246,11 +250,11 @@ function UsersPage({
   const [role, setRole] = useState<Role>("viewer");
   const [plantId, setPlantId] = useState(plants[0]?.id ?? "");
   const [error, setError] = useState("");
+  const displayedUsers = demoMode ? demoUsers : users;
 
   const loadUsers = useCallback(() => {
     setLoadingUsers(true);
     if (demoMode) {
-      setUsers(DEMO_USERS);
       setLoadingUsers(false);
       return;
     }
@@ -269,7 +273,25 @@ function UsersPage({
     event.preventDefault();
     setError("");
     if (demoMode) {
-      notify("Demo mode is read-only. User changes are not saved.");
+      const normalizedEmail = email.trim().toLowerCase();
+      if (demoUsers.some((user) => user.email.toLowerCase() === normalizedEmail)) {
+        setError("A demo account with this email already exists.");
+        return;
+      }
+      onDemoUsersChange([
+        ...demoUsers,
+        {
+          id: `demo-${Date.now()}`,
+          name: name.trim(),
+          email: normalizedEmail,
+          role,
+          is_active: true,
+        },
+      ]);
+      setName("");
+      setEmail("");
+      setPassword("");
+      notify("Demo account added for this session only. It is not saved or shared.");
       return;
     }
     try {
@@ -301,7 +323,7 @@ function UsersPage({
           <h1>User management</h1>
           <p>
             {demoMode
-              ? "Sample accounts for demonstration. Changes are not saved."
+              ? "Sample accounts for demonstration. New accounts are temporary and cleared on sign out."
               : "Create accounts and assign role-based plant access."}
           </p>
         </div>
@@ -314,7 +336,6 @@ function UsersPage({
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              disabled={demoMode}
               required
               minLength={2}
             />
@@ -325,7 +346,6 @@ function UsersPage({
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              disabled={demoMode}
               required
             />
           </label>
@@ -335,7 +355,6 @@ function UsersPage({
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              disabled={demoMode}
               required
               minLength={8}
               autoComplete="new-password"
@@ -346,7 +365,6 @@ function UsersPage({
             <select
               value={role}
               onChange={(event) => setRole(event.target.value as Role)}
-              disabled={demoMode}
             >
               <option value="viewer">Viewer</option>
               <option value="supervisor">Supervisor</option>
@@ -361,7 +379,6 @@ function UsersPage({
                 value={plantId}
                 onChange={(event) => setPlantId(event.target.value)}
                 required
-                disabled={demoMode}
               >
                 {plants.map((plant) => (
                   <option value={plant.id} key={plant.id}>
@@ -371,7 +388,7 @@ function UsersPage({
               </select>
             </label>
           )}
-          <Button type="submit" className="u-login-submit" disabled={demoMode}>
+          <Button type="submit" className="u-login-submit">
             Create account
           </Button>
         </form>
@@ -386,7 +403,7 @@ function UsersPage({
           <div>
             <h2>Accounts</h2>
             <p>
-              {users.length} account{users.length === 1 ? "" : "s"}
+              {displayedUsers.length} account{displayedUsers.length === 1 ? "" : "s"}
             </p>
           </div>
         </div>
@@ -406,7 +423,7 @@ function UsersPage({
                 </tr>
               </thead>
               <tbody>
-                {users.map((user) => (
+                {displayedUsers.map((user) => (
                   <tr key={user.id}>
                     <td>{user.name}</td>
                     <td>{user.email}</td>
@@ -985,6 +1002,7 @@ export function UtilityApp() {
   });
   const demoMode = isDemoSession() || isPublicDemoBuild;
   const [page, setPage] = useState<AppPage>("overview");
+  const [demoUsers, setDemoUsers] = useState<UtilityUser[]>(DEMO_USERS);
   const [month, setMonth] = useState("2026-12");
   const [plantCode, setPlantCode] = useState("AP");
   const [reviewDate, setReviewDate] = useState("2026-12-13");
@@ -1351,7 +1369,10 @@ export function UtilityApp() {
             <button
               type="button"
               className="u-icon-button"
-              onClick={logout}
+              onClick={() => {
+                setDemoUsers(DEMO_USERS);
+                logout();
+              }}
               aria-label="Sign out"
             >
               <LogOut size={18} />
@@ -1460,7 +1481,13 @@ export function UtilityApp() {
                 </div>
               )}
               {page === "users" && isOwner && (
-                <UsersPage plants={data.plants} notify={notify} demoMode={demoMode} />
+                <UsersPage
+                  plants={data.plants}
+                  notify={notify}
+                  demoMode={demoMode}
+                  demoUsers={demoUsers}
+                  onDemoUsersChange={setDemoUsers}
+                />
               )}
             </>
           ) : null}
