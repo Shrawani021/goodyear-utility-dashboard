@@ -1383,6 +1383,7 @@ export function UtilityApp() {
                   records={displayRecords}
                   statsByMetric={statsByMetric}
                   reviewDate={reviewDate}
+                  demoMode={demoMode}
                   filter={activeFilter}
                   setFilter={setActiveFilter}
                   search={search}
@@ -1513,6 +1514,7 @@ function OverviewPage({
   records,
   statsByMetric,
   reviewDate,
+  demoMode,
   filter,
   setFilter,
   search,
@@ -1524,6 +1526,7 @@ function OverviewPage({
   records: KpiRecord[];
   statsByMetric: Map<string, KpiStats>;
   reviewDate: string;
+  demoMode: boolean;
   filter: string;
   setFilter: (filter: string) => void;
   search: string;
