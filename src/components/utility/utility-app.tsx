@@ -1076,7 +1076,13 @@ export function UtilityApp() {
     );
   }
   if (!loggedIn) {
-    return <LoginScreen backendRequired variant="utility" />;
+    return (
+      <LoginScreen
+        backendRequired
+        demoOnly={isPublicDemoBuild}
+        variant="utility"
+      />
+    );
   }
 
   const storedRole = resolveRoleAndPlant(getStoredEmail()).role;

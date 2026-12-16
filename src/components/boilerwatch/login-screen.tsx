@@ -31,11 +31,13 @@ const ROLES: UserRole[] = ["Owner", "Plant Manager", "Supervisor", "Viewer"];
 
 interface LoginScreenProps {
   backendRequired?: boolean;
+  demoOnly?: boolean;
   variant?: "boilerwatch" | "utility";
 }
 
 export function LoginScreen({
   backendRequired = false,
+  demoOnly = false,
   variant = "boilerwatch",
 }: LoginScreenProps) {
   const isUtility = variant === "utility";
@@ -187,17 +189,19 @@ export function LoginScreen({
                     Daily Performance Control
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode(mode === "signin" ? "create" : "signin");
-                    setError("");
-                    setSuccessMsg("");
-                  }}
-                  className="text-sm font-semibold text-[var(--brand-navy)] underline underline-offset-2"
-                >
-                  {mode === "signin" ? "Create account" : "Back to sign in"}
-                </button>
+                {!demoOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode(mode === "signin" ? "create" : "signin");
+                      setError("");
+                      setSuccessMsg("");
+                    }}
+                    className="text-sm font-semibold text-[var(--brand-navy)] underline underline-offset-2"
+                  >
+                    {mode === "signin" ? "Create account" : "Back to sign in"}
+                  </button>
+                )}
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -245,24 +249,41 @@ export function LoginScreen({
 
             <div>
               <CardTitle className="text-2xl font-bold tracking-tight">
-                {isUtility && mode === "signin"
-                  ? "Welcome back"
-                  : mode === "signin"
-                    ? "Control Room Sign In"
-                    : "Create Your Own Login ID"}
+                {demoOnly
+                  ? "Public demo access"
+                  : isUtility && mode === "signin"
+                    ? "Welcome back"
+                    : mode === "signin"
+                      ? "Control Room Sign In"
+                      : "Create Your Own Login ID"}
               </CardTitle>
               <CardDescription className="mt-1">
-                {isUtility && mode === "signin"
-                  ? "Sign in to review utility performance across Asia Pacific."
-                  : mode === "signin"
-                    ? "Enter your own email and password to access BoilerWatch AP."
-                    : "Create a Viewer login ID. An Owner creates accounts for elevated roles."}
+                {demoOnly
+                  ? "Live account sign-in is unavailable on this public preview. Open the read-only sample dashboard below."
+                  : isUtility && mode === "signin"
+                    ? "Sign in to review utility performance across Asia Pacific."
+                    : mode === "signin"
+                      ? "Enter your own email and password to access BoilerWatch AP."
+                      : "Create a Viewer login ID. An Owner creates accounts for elevated roles."}
               </CardDescription>
             </div>
           </CardHeader>
 
           <CardContent className="pt-6">
-            {mode === "signin" ? (
+            {demoOnly ? (
+              <div className="space-y-3">
+                <Button
+                  type="button"
+                  className="w-full bg-[var(--brand-navy)] text-white hover:bg-[var(--brand-navy)]/90 font-semibold"
+                  onClick={enterDemo}
+                >
+                  Explore sample dashboard
+                </Button>
+                <p className="text-center text-xs text-muted-foreground">
+                  No account or backend needed. Demo data is read-only and not operational.
+                </p>
+              </div>
+            ) : mode === "signin" ? (
               <form onSubmit={handleSignIn} className="space-y-4" autoComplete="off">
                 <div className="space-y-1.5">
                   <label

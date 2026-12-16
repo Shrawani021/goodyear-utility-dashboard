@@ -51,6 +51,22 @@ describe("LoginScreen", () => {
     expect(localStorage.getItem("bw_logged_in")).toBe("1");
   });
 
+  it("shows only sample access for the public utility preview", () => {
+    render(<LoginScreen backendRequired demoOnly variant="utility" />);
+
+    expect(screen.getByText("Public demo access")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Live account sign-in is unavailable on this public preview. Open the read-only sample dashboard below.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Email (Login ID)" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Explore sample dashboard" }));
+    expect(localStorage.getItem("bw_demo_mode")).toBe("1");
+  });
+
   it("clears a saved demo login when a public page is reopened", async () => {
     startDemoSession();
 
