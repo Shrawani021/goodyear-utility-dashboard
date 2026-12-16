@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { LoginScreen } from "@/components/boilerwatch/login-screen";
+import { startDemoSession, useAuthSession } from "@/lib/apiClient";
 
 describe("LoginScreen", () => {
   beforeEach(() => {
@@ -48,5 +49,16 @@ describe("LoginScreen", () => {
 
     expect(localStorage.getItem("bw_demo_mode")).toBe("1");
     expect(localStorage.getItem("bw_logged_in")).toBe("1");
+  });
+
+  it("clears a saved demo login when a public page is reopened", async () => {
+    startDemoSession();
+
+    const { result } = renderHook(() => useAuthSession({ clearDemoSessionOnLoad: true }));
+
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+    expect(result.current.loggedIn).toBe(false);
+    expect(localStorage.getItem("bw_demo_mode")).toBeNull();
+    expect(localStorage.getItem("bw_logged_in")).toBeNull();
   });
 });

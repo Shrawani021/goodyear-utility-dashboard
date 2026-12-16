@@ -980,7 +980,9 @@ function createChartOptions(
 }
 
 export function UtilityApp() {
-  const { hydrated, loggedIn } = useAuthSession();
+  const { hydrated, loggedIn } = useAuthSession({
+    clearDemoSessionOnLoad: isPublicDemoBuild,
+  });
   const demoMode = isDemoSession() || isPublicDemoBuild;
   const [page, setPage] = useState<AppPage>("overview");
   const [month, setMonth] = useState("2026-12");
@@ -1006,7 +1008,7 @@ export function UtilityApp() {
   }, [darkMode]);
 
   useEffect(() => {
-    if (!hydrated || (!loggedIn && !isPublicDemoBuild)) return;
+    if (!hydrated || !loggedIn) return;
     let active = true;
     const requestPlantCode = plantCode === "AP" ? getDefaultUtilityPlantCode() : plantCode;
     if (requestPlantCode !== plantCode) setPlantCode(requestPlantCode);
@@ -1073,7 +1075,7 @@ export function UtilityApp() {
       </div>
     );
   }
-  if (!loggedIn && !isPublicDemoBuild) {
+  if (!loggedIn) {
     return <LoginScreen backendRequired variant="utility" />;
   }
 

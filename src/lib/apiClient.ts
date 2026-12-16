@@ -152,17 +152,20 @@ export function subscribeAuth(listener: () => void): () => void {
   };
 }
 
-export function useAuthSession() {
+export function useAuthSession({
+  clearDemoSessionOnLoad = false,
+}: { clearDemoSessionOnLoad?: boolean } = {}) {
   const [hydrated, setHydrated] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
 
   useEffect(() => {
+    if (clearDemoSessionOnLoad && isDemoSession()) logout();
     setLoggedIn(isLoggedIn());
     setHydrated(true);
     return subscribeAuth(() => {
       setLoggedIn(isLoggedIn());
     });
-  }, []);
+  }, [clearDemoSessionOnLoad]);
 
   return { hydrated, loggedIn };
 }
