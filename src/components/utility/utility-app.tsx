@@ -1342,16 +1342,14 @@ export function UtilityApp() {
               </div>
               <ChevronDown size={15} />
             </div>
-            {!isPublicDemoBuild && (
-              <button
-                type="button"
-                className="u-icon-button"
-                onClick={logout}
-                aria-label="Sign out"
-              >
-                <LogOut size={18} />
-              </button>
-            )}
+            <button
+              type="button"
+              className="u-icon-button"
+              onClick={logout}
+              aria-label="Sign out"
+            >
+              <LogOut size={18} />
+            </button>
           </div>
         </header>
 

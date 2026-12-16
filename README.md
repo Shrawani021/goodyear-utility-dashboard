@@ -37,7 +37,7 @@ docker compose up --build -d
 
 Without `VITE_API_URL` and `VITE_WS_URL`, normal sign-in and live API requests use `http://localhost:8001/api/v1` and `ws://localhost:8001/ws/stream`. These addresses refer to the device opening the page, so live data only works on your computer while its Docker backend is running; on a phone or another computer, `localhost` refers to that device.
 
-The deployed site opens on the utility sign-in screen when its API URL is not configured or points to localhost. Visitors can choose **Explore sample dashboard** to browse the overview, data table, insights, alerts, targets and users without starting the project or signing in. The UI clearly labels the values as simulated demo data; changes are not saved. Demo sign-in is cleared when the page is reloaded, so the sign-in screen appears again on the next visit. To use live data instead, configure a publicly reachable backend.
+The deployed site opens on the utility sign-in screen when its API URL is not configured or points to localhost. Visitors can choose **Explore sample dashboard** to browse the overview, data table, insights, alerts, targets and users without starting the project or signing in. The UI clearly labels the values as simulated demo data; changes are not saved. Visitors can use **Sign out** to return to the sign-in screen; demo sign-in is also cleared when the page is reloaded. To use live data or persistent user management, configure a publicly reachable backend.
 
 To make the app available from any device at any time:
 
